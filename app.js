@@ -498,7 +498,7 @@ function painelVez() {
 
 // ---------- render ----------
 function render() {
-  $('#modo').textContent = (online || p2p) ? (code ? 'online · ' + code : 'online') : 'neste aparelho';
+  $('#modo').textContent = ((online || p2p) ? (code ? 'online · ' + code : 'online') : 'neste aparelho') + ' · v3';
   let html;
   if (carregando && !g) html = '<p class="pulse">Abrindo a partida…</p>' + (aviso ? `<p class="msg">${esc(aviso)}</p>` : '');
   else if (!code || !g) html = telaInicio();
