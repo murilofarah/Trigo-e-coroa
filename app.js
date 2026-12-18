@@ -51,8 +51,11 @@ function transmitir() { for (const c of conns) try { if (c.open) c.send({ t: 'st
 function mensagemHost(conn, m) {
   if (!g || !m) return;
   if (m.t === 'ola') conn.send({ t: 'state', g });
+  else if (m.t === 'ping') { conn.send({ t: 'pong', rev: g.rev || 0 }); if ((m.rev || 0) < (g.rev || 0)) conn.send({ t: 'state', g }); }
   else if (m.t === 'set' && m.g) {
-    if ((m.g.rev || 0) > (g.rev || 0)) { g = m.g; guardarLocal(); render(); transmitir(); } else conn.send({ t: 'state', g });
+    if ((m.g.rev || 0) > (g.rev || 0)) { g = m.g; guardarLocal(); render(); transmitir(); }
+    else if (m.g.rev === g.rev && JSON.stringify(m.g) === JSON.stringify(g)) conn.send({ t: 'state', g });
+    else conn.send({ t: 'state', g, rejeitado: m.g.rev });
   } else if (m.t === 'join' && m.j) {
     const r = aplicarEntrada(clone(g), m.j);
     if (r.erro) conn.send({ t: 'erro', msg: r.erro });
@@ -68,18 +71,43 @@ function conectarHost(c) {
     const falha = (t) => { clearTimeout(to); rej(new Error(t)); };
     const to = setTimeout(() => falha('Não achei a partida ' + c + '. O anfitrião precisa estar com o jogo aberto.'), 15000);
     peer.once('error', (e) => { if (e.type === 'peer-unavailable') falha('Não achei a partida ' + c + '. Confira o código e se o anfitrião está com o jogo aberto.'); });
-    conn.on('open', () => { clearTimeout(to); hostConn = conn; aviso = ''; res(conn); });
+    conn.on('open', () => { clearTimeout(to); hostConn = conn; ultimoContato = Date.now(); aviso = ''; enviarPendente(); res(conn); });
     conn.on('data', (m) => {
+      if (hostConn === conn) ultimoContato = Date.now();
       if (m?.t === 'state' && m.g && m.g.codigo === code) {
-        if (!g || (m.g.rev || 0) >= (g.rev || 0)) { g = m.g; carregando = false; clearTimeout(timer); guardarLocal(); render(); }
+        const pend = pendente();
+        if (pend && m.rejeitado != null && m.rejeitado >= pend.rev) { limparPendente(); aviso = 'Uma jogada sua chegou atrasada e não valeu. Confira o estado atual.'; g = m.g; render(); return; }
+        if (pend && (m.g.rev || 0) >= pend.rev) limparPendente();
+        if (pendente()) { enviarPendente(); return; }
+        if (!g || (m.g.rev || 0) >= (g.rev || 0) || m.rejeitado != null) { g = m.g; carregando = false; clearTimeout(timer); guardarLocal(); render(); }
+      } else if (m?.t === 'pong') {
+        const pend = pendente();
+        if (pend && m.rev < pend.rev) enviarPendente();
       } else if (m?.t === 'erro') { msg = m.msg; if (!g) { code = null; carregando = false; } render(); }
     });
     conn.on('close', () => { if (hostConn !== conn) return; hostConn = null; if (code === c) { aviso = 'A conexão com o anfitrião caiu. Tentando de novo…'; render(); setTimeout(reconectar, 3000); } });
   });
 }
+let ultimoContato = 0;
+const pendente = () => (code ? ls.get('tc-pend-' + code) : null);
+function limparPendente() { if (code) ls.set('tc-pend-' + code, null); }
+function enviarPendente() { const p = pendente(); if (p && hostConn?.open) try { hostConn.send({ t: 'set', g: p }); } catch {} }
+setInterval(() => {
+  if (!p2p || !code) return;
+  if (souHost) { if (peer && !peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch {} return; }
+  if (hostConn?.open) {
+    try { hostConn.send({ t: 'ping', rev: g?.rev || 0 }); } catch {}
+    if (Date.now() - ultimoContato > 15000) { const c = hostConn; hostConn = null; try { c.close(); } catch {} aviso = 'Reconectando ao anfitrião…'; render(); reconectar(); }
+  } else if (!hostConn) reconectar();
+}, 4000);
+let reconectando = false;
 async function reconectar() {
+  if (reconectando) return; reconectando = true;
+  try { await reconectar0(); } finally { reconectando = false; }
+}
+async function reconectar0() {
   if (!code || souHost || hostConn || !p2p) return;
-  try { await conectarHost(code); } catch { setTimeout(reconectar, 5000); }
+  try { await conectarHost(code); } catch { if (!souHost && code) setTimeout(reconectar, 5000); }
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !p2p || !code) return;
@@ -101,8 +129,9 @@ function salvar(ng) {
       }
     } else if (p2p && !souHost) {
       guardarLocal();
-      if (hostConn?.open) hostConn.send({ t: 'set', g: data });
-      else { aviso = 'Sem conexão com o anfitrião: a jogada será enviada quando reconectar.'; render(); }
+      ls.set('tc-pend-' + c, data);
+      if (hostConn?.open) enviarPendente();
+      else { aviso = 'Sem conexão com o anfitrião: a jogada será enviada quando reconectar.'; render(); reconectar(); }
     } else { guardarLocal(); if (p2p) transmitir(); }
   }).catch(() => {});
   return fila;
