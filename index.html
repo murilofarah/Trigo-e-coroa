@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trigo &amp; Coroa</title>
+<meta name="claude:search" content="Jogo de estratégia por turnos para 1 a 4 jogadores online, em português. Cada jogador governa um feudo medieval: colhe e vende grão, alimenta o povo, cobra impostos, constrói feiras, moinhos, paço e sé, e sobe de título até Soberano. Visual heráldico azul e dourado com a cidade desenhada crescendo a cada obra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1330);--ink:light-dark(#16193a,#eef0fb);--lap:#1c2a6b;--lap2:light-dark(#e8ecfb,#18225a);--gold:#e2a72e;--mut:light-dark(#5b6088,#aab0d6);--line:light-dark(#d6dbf2,#2a356f);--card:light-dark(#f5f7ff,#131b45);--bad:light-dark(#b3261e,#ff8a80);--good:light-dark(#1f7a3a,#7fdc9a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.1;margin:0}
+header{background:var(--lap);color:#fff;padding:14px 16px 12px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+header h1{font-size:26px;font-weight:800;letter-spacing:.5px}
+header h1 b{color:var(--gold)}
+header small{opacity:.85;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:16px}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--lap);background:var(--lap);color:#fff;cursor:pointer}
+button.sec{background:transparent;color:var(--ink);border-color:var(--line)}
+button.gold{background:var(--gold);border-color:var(--gold);color:#16193a}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input[type=range]{padding:0;border:0;accent-color:var(--lap)}
+label{display:block;font-weight:700;margin:10px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.hero{background:var(--lap);color:#fff;border-radius:16px;overflow:hidden;margin:0 0 12px}
+.hero svg{display:block;width:100%;height:auto}
+.hero .cap{padding:10px 14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.hero .cap h2{font-size:22px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stats div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.stats span{display:block;font-size:13px;color:var(--mut)}
+.stats b{font-size:18px}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.players{display:grid;gap:8px}
+.pl{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:start;color:var(--ink);font-weight:400}
+.pl.on{border:2px solid var(--gold)}
+.pl i{width:14px;height:44px;border-radius:4px}
+.pl b{font-size:17px}.pl small{color:var(--mut);display:block;font-size:14px}
+.bar{height:8px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:4px}
+.bar{display:block}.bar>em{display:block;height:100%;background:var(--gold)}
+.ladder{display:flex;gap:4px;flex-wrap:wrap;font-size:13px}
+.ladder span{padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--mut)}
+.ladder span.on{background:var(--gold);border-color:var(--gold);color:#16193a;font-weight:700}
+.phase{display:flex;gap:4px;margin-bottom:10px}
+.phase span{flex:1;height:6px;border-radius:4px;background:var(--line)}
+.phase span.on{background:var(--gold)}
+.big{font-family:Cinzel,serif;font-size:40px;letter-spacing:6px;color:var(--gold);background:var(--lap);display:inline-block;padding:4px 16px;border-radius:10px}
+.msg{color:var(--bad);font-weight:700;min-height:1.5em}
+.ok{color:var(--good)}
+ul.ev{margin:6px 0;padding-left:20px}
+.log{font-size:15px;max-height:260px;overflow:auto}
+.log p{margin:4px 0;border-bottom:1px solid var(--line);padding-bottom:4px}
+.mut{color:var(--mut)}
+.ob{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.ob small{display:block;color:var(--mut)}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.seg button{padding:6px 4px;font-size:15px}
+.seg button.sel{background:var(--gold);border-color:var(--gold);color:#16193a}
+.wait{text-align:center;padding:24px 14px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 1.6s ease-in-out infinite}@keyframes p{50%{opacity:.5}}}
+</style>
+</head>
+<body>
+<header><h1>Trigo <b>&amp;</b> Coroa</h1><small id="modo">carregando…</small></header>
+<main id="app"><p class="mut">Carregando o reino…</p></main>
+<script src="peerjs.min.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
